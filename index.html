@@ -464,7 +464,7 @@ let current=null;              // current username
 let auth={mode:"signin"};      // login screen mode
 let recite=null;               // recitation session
 let quiz=null;                 // quiz session
-let recognition=null,recognizing=false,ringRAF=null,ringStart=0,hardStop=null,heardFinal="",heardInterim="";
+let recognition=null,recognizing=false,ringRAF=null,ringStart=0,hardStop=null,heardFinal="",heardInterim="",attemptDone=false,advTimer=null;
 const RING_C=2*Math.PI*95;
 
 /* ---------- helpers ---------- */
@@ -563,12 +563,11 @@ function beginReciteSession(){
   show("practice");
   loadNextVerse();
 }
-async function loadNextVerse(){
+function clearAdvance(){ if(advTimer){clearTimeout(advTimer);advTimer=null;} }
+function scheduleAdvance(ms){ clearAdvance(); advTimer=setTimeout(()=>{advTimer=null;loadNextVerse();},ms); }
+
+function presentVerse(v){
   resetResult();
-  el("micBtn").disabled=true;
-  el("pRef").textContent="…"; el("pTransl").textContent="";
-  el("live").innerHTML='<span class="spinner"></span> finding a verse…';
-  const v=await nextRandomVerse(recite.sector);
   recite.current=v;
   el("pRef").textContent=v.ref; el("pTransl").textContent=v.translation;
   const vb=el("verseBox"); vb.textContent=v.text; vb.classList.toggle("hidden-text",settings.hideText);
@@ -577,8 +576,19 @@ async function loadNextVerse(){
   setRing(settings.timeLimit,"seconds",RING_C,"var(--accent)");
   el("micBtn").className="mic-btn"; el("micBtn").textContent="Start reciting"; el("micBtn").disabled=false;
   el("live").innerHTML="";
+}
+async function loadNextVerse(){
+  clearAdvance();
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  resetResult();
+  el("micBtn").disabled=true;
+  el("pRef").textContent="…"; el("pTransl").textContent="";
+  el("live").innerHTML='<span class="spinner"></span> finding a verse…';
+  const v=await nextRandomVerse(recite.sector);
+  presentVerse(v);
   el("progressBar").style.width=Math.min(recite.results.length*6,100)+"%";
 }
+function replayVerse(){ clearAdvance(); if(window.speechSynthesis)speechSynthesis.cancel(); presentVerse(recite.current); }
 function resetResult(){el("result").style.display="none";el("result").innerHTML="";}
 
 function setRing(count,hint,offset,color){el("ringCount").textContent=count;el("ringHint").textContent=hint;const p=el("ringProg");p.style.strokeDasharray=RING_C;p.style.strokeDashoffset=offset;p.style.stroke=color;}
@@ -587,21 +597,42 @@ function animateRing(){const e=(performance.now()-ringStart)/1000;const rem=Math
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function beginRecite(){
   if(!SR)return;
-  heardFinal="";heardInterim="";
+  heardFinal="";heardInterim="";attemptDone=false;recite._elapsed=null;recite._timedOut=false;clearAdvance();
+  if(window.speechSynthesis)speechSynthesis.cancel();
   recognition=new SR();recognition.lang="en-US";recognition.continuous=true;recognition.interimResults=true;
   recognition.onstart=()=>{recognizing=true;ringStart=performance.now();el("ring").querySelector(".halo").style.display="block";
     el("micBtn").className="mic-btn stop";el("micBtn").textContent="Stop";el("ringHint").textContent="listening";
     ringRAF=requestAnimationFrame(animateRing);hardStop=setTimeout(()=>stopRecite(true),settings.timeLimit*1000+250);};
   recognition.onresult=ev=>{heardInterim="";for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)heardFinal+=t+" ";else heardInterim+=t;}
     const shown=(heardFinal+heardInterim).trim();el("live").innerHTML=shown?`<b>“</b>${shown}<b>”</b>`:"";};
-  recognition.onerror=ev=>{if(ev.error==="not-allowed"||ev.error==="service-not-allowed")el("live").innerHTML="<b>Microphone blocked.</b> Allow mic access, then tap Start again.";else if(ev.error==="no-speech")el("live").innerHTML="No speech heard — speak up and try again.";};
-  recognition.onend=()=>{if(recognizing)finishAttempt();};
+  recognition.onerror=ev=>{
+    if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){
+      attemptDone=true;recognizing=false;clearTimeout(hardStop);cancelAnimationFrame(ringRAF);
+      el("ring").querySelector(".halo").style.display="none";
+      setRing(settings.timeLimit,"seconds",RING_C,"var(--accent)");
+      el("micBtn").className="mic-btn";el("micBtn").textContent="Start reciting";el("micBtn").disabled=false;
+      el("live").innerHTML="<b>Microphone blocked.</b> Allow mic access in your browser, then tap Start again.";
+    }
+  };
+  recognition.onend=()=>{ finalizeAttempt(); };
   try{recognition.start();}catch(e){}
 }
-function stopRecite(fromTimeout){if(!recognizing)return;recognizing=false;clearTimeout(hardStop);cancelAnimationFrame(ringRAF);
-  const e=(performance.now()-ringStart)/1000;recite._elapsed=e;try{recognition.stop();}catch(x){finishAttempt();}}
-function finishAttempt(){el("ring").querySelector(".halo").style.display="none";el("micBtn").disabled=true;
-  const heard=(heardFinal+heardInterim).trim();const e=recite._elapsed!=null?recite._elapsed:settings.timeLimit;scoreAttempt(heard,e);}
+function stopRecite(fromTimeout){
+  if(!recognizing)return;
+  recognizing=false;clearTimeout(hardStop);cancelAnimationFrame(ringRAF);
+  recite._timedOut=!!fromTimeout;
+  recite._elapsed=(performance.now()-ringStart)/1000;
+  try{recognition.stop();}catch(x){}
+  setTimeout(finalizeAttempt,500); // safety: finalize even if onend never fires
+}
+function finalizeAttempt(){
+  if(attemptDone)return;
+  attemptDone=true;recognizing=false;clearTimeout(hardStop);cancelAnimationFrame(ringRAF);
+  el("ring").querySelector(".halo").style.display="none";el("micBtn").disabled=true;
+  const heard=(heardFinal+heardInterim).trim();
+  const e=recite._elapsed!=null?recite._elapsed:(performance.now()-ringStart)/1000;
+  scoreAttempt(heard,e);
+}
 
 /* scoring: word-level edit distance */
 function tokenize(s){return s.toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^a-z0-9'\s]/g," ").replace(/\b'\b/g," ").replace(/\s+/g," ").trim().split(" ").filter(Boolean);}
@@ -627,21 +658,29 @@ function diffHTML(ops){
 }
 function scoreAttempt(heard,elapsed){
   const v=recite.current;const{accuracy,ops,hypLen}=align(v.text,heard);
-  const accPass=accuracy>=settings.accuracy,timePass=elapsed<=settings.timeLimit+0.25,passed=accPass&&timePass&&hypLen>0;
+  if(hypLen===0){ // nothing captured (silence or mic glitch) — don't penalize, let them retry
+    setRing(settings.timeLimit,"seconds",RING_C,"var(--accent)");
+    el("micBtn").className="mic-btn";el("micBtn").textContent="Start reciting";el("micBtn").disabled=false;
+    el("live").innerHTML="No speech heard — tap Start and recite clearly.";
+    return;
+  }
+  const accPass=accuracy>=settings.accuracy,timePass=!recite._timedOut&&elapsed<=settings.timeLimit+0.25,passed=accPass&&timePass;
   setRing(passed?"✓":accuracy+"%",passed?"passed":"score",0,passed?"var(--gold)":"var(--brick)");
   recite.results.push({ref:v.ref,accuracy,elapsed,passed});
-  recordRecite(accuracy,passed,elapsed);
-  renderResult(v,heard,accuracy,elapsed,ops,{accPass,timePass,hypLen,passed});
-  if(passed&&settings.readBack)readBack(v.text);
+  recordRecite(accuracy,passed,elapsed); // score is kept whether pass or fail
+  renderResult(v,heard,accuracy,elapsed,ops,{accPass,timePass,passed});
+  // quote the verse aloud (pass OR time-up / miss), then move on automatically
+  if(settings.readBack){ scheduleAdvance(9000); readBack(v.text,()=>scheduleAdvance(1600)); }
+  else scheduleAdvance(3800);
 }
 function renderResult(v,heard,accuracy,elapsed,ops,f){
   const d=diffHTML(ops);let reason="";
   if(!f.passed){
-    if(f.hypLen===0)reason="Nothing was heard — check your mic, speak clearly, and try again.";
-    else if(!f.accPass&&!f.timePass)reason=`Under ${settings.accuracy}% and over ${settings.timeLimit}s. Slow down and speak each word clearly.`;
+    if(!f.accPass&&!f.timePass)reason=`Under ${settings.accuracy}% and over ${settings.timeLimit}s. Slow down and speak each word clearly.`;
     else if(!f.accPass)reason=`Accuracy was under ${settings.accuracy}%. Enunciate every word — mumbled words score as wrong.`;
-    else reason=`Over the ${settings.timeLimit}s limit. Keep a steady pace and start promptly.`;
+    else reason=`Time's up — over the ${settings.timeLimit}s limit. Keep a steady pace and start promptly.`;
   }
+  const advMsg=settings.readBack?"Reading the verse aloud — next one coming up…":"Next verse coming up…";
   el("result").innerHTML=`
     <div class="divider"></div>
     <div class="verdict"><span class="badge ${f.passed?'pass':'fail'}">${f.passed?'Committed to memory':'Not yet'}</span></div>
@@ -651,20 +690,28 @@ function renderResult(v,heard,accuracy,elapsed,ops,f){
       <div class="metric ${f.timePass?'ok':'bad'}"><div class="v">${elapsed.toFixed(1)}s</div><div class="k">Time</div></div>
     </div>
     <div class="diff"><p class="dl">The verse</p><div class="txt">${d.exp}</div><p class="dl">What you said</p><div class="txt">${d.heard||'<span class="w-extra">—</span>'}</div></div>
+    <div class="note" style="margin:0 0 12px">${advMsg}</div>
     <div class="actions">
-      ${f.passed?`<button class="btn gold" id="nextBtn">Next verse →</button>`
-        :`<button class="btn" id="retryBtn">Try again</button><button class="btn secondary" id="revealBtn">Read it to me</button><button class="btn quiet" id="skipBtn">Skip</button>`}
+      <button class="btn gold" id="nextBtn">Next now →</button>
+      ${f.passed?"":`<button class="btn quiet" id="retryBtn">Try this verse again</button>`}
     </div>`;
   el("result").style.display="block";
-  if(f.passed)el("nextBtn").onclick=loadNextVerse;
-  else{el("retryBtn").onclick=loadNextVerse;el("revealBtn").onclick=()=>readBack(v.text);el("skipBtn").onclick=loadNextVerse;}
+  el("nextBtn").onclick=()=>{clearAdvance();loadNextVerse();};
+  if(!f.passed)el("retryBtn").onclick=replayVerse;
   window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
 }
 
 /* ============================================================ TTS */
 let voices=[];function loadVoices(){voices=window.speechSynthesis?speechSynthesis.getVoices():[];}
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
-function readBack(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const en=voices.find(v=>/en[-_]/i.test(v.lang))||voices[0];if(en)u.voice=en;u.rate=.98;speechSynthesis.speak(u);}
+function readBack(t,onDone){
+  if(!window.speechSynthesis){ if(onDone)setTimeout(onDone,1200); return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  const en=voices.find(v=>/en[-_]/i.test(v.lang))||voices[0];if(en)u.voice=en;u.rate=.98;
+  if(onDone){ u.onend=onDone; u.onerror=onDone; }
+  speechSynthesis.speak(u);
+}
 
 /* ============================================================ STATS */
 function recordRecite(accuracy,passed,elapsed){
@@ -746,6 +793,8 @@ function renderBoard(){
 /* ============================================================ RECITE SUMMARY */
 function endReciteSession(){
   if(recognizing)stopRecite(false);
+  clearAdvance();
+  if(window.speechSynthesis)speechSynthesis.cancel();
   const r=recite.results;
   el("progress").classList.add("hidden");
   const passed=r.filter(x=>x.passed).length;
