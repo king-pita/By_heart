@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>By Heart — scripture recitation practice</title>
+<style>
+  :root{
+    --bg:#ECEAE3;
+    --card:#FBFAF6;
+    --ink:#221F2B;
+    --muted:#797568;
+    --line:#DBD6CC;
+    --accent:#4B3E7A;
+    --accent-soft:#ECE8F5;
+    --gold:#A9863B;
+    --gold-soft:#F4ECD7;
+    --brick:#9E4438;
+    --brick-soft:#F3E2DE;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --r:14px;
+    --shadow:0 1px 2px rgba(34,31,43,.04),0 8px 30px rgba(34,31,43,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 18px 64px;min-height:100vh}
+
+  /* ---- top bar ---- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+  .brand{display:flex;align-items:baseline;gap:10px}
+  .mark{
+    font-family:var(--serif);font-weight:600;font-size:1.45rem;letter-spacing:.2px;
+    color:var(--ink);
+  }
+  .mark b{color:var(--accent);font-weight:600}
+  .tagline{font-size:.72rem;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+  .ghost-btn{
+    font-family:var(--sans);font-size:.8rem;color:var(--muted);background:none;border:1px solid var(--line);
+    border-radius:999px;padding:7px 13px;cursor:pointer;transition:.15s}
+  .ghost-btn:hover{color:var(--ink);border-color:var(--muted)}
+
+  .progress{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:22px}
+  .progress > i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s ease}
+  .progress.hidden{display:none}
+
+  /* ---- cards ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .screen{display:none;animation:rise .35s ease}
+  .screen.active{display:block}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.screen,.pulse,.ring-anim{animation:none!important}}
+
+  h2.section{font-family:var(--serif);font-size:1.5rem;font-weight:600;margin:0 0 4px}
+  p.lead{color:var(--muted);margin:0 0 22px;font-size:.95rem}
+
+  .eyebrow{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:26px 0 10px}
+  .eyebrow:first-child{margin-top:0}
+
+  /* collection grid */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pick{
+    text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;
+    transition:.15s;font-family:var(--sans);color:var(--ink)}
+  .pick:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .pick .t{font-family:var(--serif);font-size:1.05rem;display:block;margin-bottom:2px}
+  .pick .s{font-size:.78rem;color:var(--muted)}
+
+  /* reference form */
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=text],select{
+    font-family:var(--sans);font-size:.95rem;color:var(--ink);background:var(--card);
+    border:1px solid var(--line);border-radius:10px;padding:11px 12px;flex:1;min-width:0}
+  input[type=text]:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  label.field{display:block;font-size:.82rem;color:var(--muted);margin:0 0 6px}
+
+  .btn{
+    font-family:var(--sans);font-size:.92rem;font-weight:600;border:none;border-radius:10px;
+    padding:12px 18px;cursor:pointer;transition:.15s;background:var(--accent);color:#fff}
+  .btn:hover{filter:brightness(1.07)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.secondary{background:var(--accent-soft);color:var(--accent)}
+  .btn.quiet{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .btn.gold{background:var(--gold);color:#fff}
+  .btn.block{width:100%}
+
+  /* settings */
+  .settings{margin-top:8px}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+  .set-row:first-child{border-top:none}
+  .set-row .lab{font-size:.9rem}
+  .set-row .lab small{display:block;color:var(--muted);font-size:.76rem;margin-top:1px}
+  .stepper{display:flex;align-items:center;gap:8px}
+  .stepper button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:1.1rem;color:var(--ink);line-height:1}
+  .stepper span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;font-size:.92rem}
+  .switch{position:relative;width:46px;height:26px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:.15s;cursor:pointer}
+  .slider::before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .switch input:checked + .slider{background:var(--accent)}
+  .switch input:checked + .slider::before{transform:translateX(20px)}
+
+  .pad{padding:22px}
+  .divider{height:1px;background:var(--line);margin:22px 0}
+
+  /* ---- practice ---- */
+  .practice-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .ref{font-family:var(--serif);font-size:1.7rem;font-weight:600;color:var(--ink)}
+  .transl{font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .verse-box{
+    font-family:var(--serif);font-size:1.12rem;line-height:1.7;color:var(--ink);
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0 4px;min-height:54px}
+  .verse-box.hidden-text{color:transparent;user-select:none;position:relative}
+  .verse-box.hidden-text::after{
+    content:"Text hidden — recite from memory";color:var(--muted);font-family:var(--sans);
+    font-size:.85rem;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 16px}
+  .peek{font-size:.8rem;color:var(--accent);background:none;border:none;cursor:pointer;padding:6px 2px}
+
+  /* the ring — signature element */
+  .stage{display:flex;flex-direction:column;align-items:center;gap:6px;margin:26px 0 8px}
+  .ring{position:relative;width:220px;height:220px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .track{fill:none;stroke:var(--line);stroke-width:10}
+  .ring .prog{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke .3s}
+  .ring .core{
+    position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+  .ring .count{font-family:var(--serif);font-size:2.6rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+  .ring .hint{font-size:.74rem;color:var(--muted);max-width:130px}
+  .ring.listening .halo{position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--accent-soft)}
+  .pulse{animation:pulse 1.1s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(1);opacity:.7}70%{transform:scale(1.12);opacity:0}100%{opacity:0}}
+
+  .mic-btn{
+    margin-top:4px;font-family:var(--sans);font-weight:600;font-size:1rem;border:none;border-radius:999px;
+    padding:14px 30px;cursor:pointer;background:var(--accent);color:#fff;transition:.15s;box-shadow:var(--shadow)}
+  .mic-btn.stop{background:var(--brick)}
+  .mic-btn:disabled{opacity:.5}
+
+  .live{font-family:var(--serif);font-size:1rem;color:var(--muted);text-align:center;min-height:26px;margin-top:12px;font-style:italic}
+  .live b{color:var(--ink);font-style:normal}
+
+  /* result */
+  .result{margin-top:18px}
+  .verdict{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .badge{font-family:var(--serif);font-size:1.25rem;font-weight:600}
+  .badge.pass{color:var(--gold)}
+  .badge.fail{color:var(--brick)}
+  .metrics{display:flex;gap:10px;margin-bottom:14px}
+  .metric{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:center}
+  .metric .v{font-family:var(--serif);font-size:1.4rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .metric .k{font-size:.7rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .metric.bad .v{color:var(--brick)}
+  .metric.ok .v{color:var(--gold)}
+  .diff{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+  .diff .dl{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+  .diff .dl:not(:first-child){margin-top:14px}
+  .diff .txt{font-family:var(--serif);font-size:1.02rem;line-height:1.7}
+  .w-miss{color:var(--brick);text-decoration:line-through;text-decoration-thickness:1px}
+  .w-extra{color:var(--muted);background:var(--brick-soft);border-radius:4px;padding:0 3px}
+  .w-ok{color:var(--ink)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .actions .btn{flex:1;min-width:120px}
+
+  .note{font-size:.82rem;color:var(--muted);background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin-top:14px}
+  .note.warn{background:var(--brick-soft);color:#7a3229}
+
+  /* summary */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 18px}
+  .big{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center}
+  .big .v{font-family:var(--serif);font-size:2rem;font-weight:600}
+  .big .k{font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .log{border-top:1px solid var(--line)}
+  .log .item{display:flex;align-items:center;justify-content:space-between;padding:11px 2px;border-bottom:1px solid var(--line);font-size:.9rem}
+  .log .item .r{font-family:var(--serif)}
+  .log .tick{font-size:.85rem}
+  .log .tick.pass{color:var(--gold)}
+  .log .tick.fail{color:var(--brick)}
+
+  .footnote{font-size:.76rem;color:var(--muted);text-align:center;margin-top:26px;line-height:1.6}
+  .footnote a{color:var(--accent)}
+
+  .spinner{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;display:inline-block;animation:spin .7s linear infinite;vertical-align:-3px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark">By&nbsp;<b>Heart</b></span>
+      <span class="tagline">recite &amp; verify</span>
+    </div>
+    <button class="ghost-btn" id="endBtn" style="display:none">End session</button>
+  </div>
+
+  <div class="progress hidden" id="progress"><i id="progressBar"></i></div>
+
+  <!-- ================= SETUP ================= -->
+  <section class="screen active" id="setup">
+    <div class="card pad">
+      <h2 class="section">What will you commit to memory?</h2>
+      <p class="lead">Choose a passage, recite it aloud, and let the app check your accuracy and timing. Then it reads the verse back and moves you on.</p>
+
+      <div class="eyebrow">Quick collections</div>
+      <div class="grid" id="collections"></div>
+
+      <div class="eyebrow">By reference</div>
+      <div class="row">
+        <input type="text" id="refInput" placeholder="e.g. John 3:16, Romans 8:28-30, Psalm 1" autocomplete="off" />
+        <button class="btn secondary" id="refBtn">Add</button>
+      </div>
+      <p class="lead" style="margin:8px 0 0;font-size:.82rem">Fetched live from a public-domain text. A single verse, a range, or a whole chapter all work.</p>
+
+      <div class="eyebrow">Straight through the Bible</div>
+      <div class="row">
+        <select id="bookSel"></select>
+        <select id="chapSel" style="max-width:130px"></select>
+        <button class="btn secondary" id="seqBtn">Begin here</button>
+      </div>
+      <p class="lead" style="margin:8px 0 0;font-size:.82rem">Goes verse by verse from your starting point and keeps going until the Bible is finished — or you stop.</p>
+    </div>
+
+    <div class="card pad" style="margin-top:14px">
+      <div class="eyebrow" style="margin-top:0">Rules of practice</div>
+      <div class="settings">
+        <div class="set-row">
+          <div class="lab">Accuracy needed<small>Share of words you must get right to pass</small></div>
+          <div class="stepper"><button data-step="acc" data-d="-5">−</button><span id="accVal">90%</span><button data-step="acc" data-d="5">+</button></div>
+        </div>
+        <div class="set-row">
+          <div class="lab">Time limit<small>Recitation must finish within this window</small></div>
+          <div class="stepper"><button data-step="time" data-d="-5">−</button><span id="timeVal">15s</span><button data-step="time" data-d="5">+</button></div>
+        </div>
+        <div class="set-row">
+          <div class="lab">Memory mode<small>Hide the verse text while you recite</small></div>
+          <label class="switch"><input type="checkbox" id="hideChk" checked><span class="slider"></span></label>
+        </div>
+        <div class="set-row">
+          <div class="lab">Read verse back on a pass<small>App recites the verse aloud, then advances</small></div>
+          <label class="switch"><input type="checkbox" id="ttsChk" checked><span class="slider"></span></label>
+        </div>
+        <div class="set-row">
+          <div class="lab">Translation<small>Fixed to the King James Version throughout</small></div>
+          <span class="transl" style="font-size:.82rem">King James (KJV)</span>
+        </div>
+      </div>
+      <div id="queueInfo" class="note" style="display:none;margin-top:16px"></div>
+    </div>
+
+    <div class="footnote" id="supportNote"></div>
+  </section>
+
+  <!-- ================= PRACTICE ================= -->
+  <section class="screen" id="practice">
+    <div class="card pad">
+      <div class="practice-head">
+        <span class="ref" id="pRef">—</span>
+        <span class="transl" id="pTransl"></span>
+      </div>
+      <div class="verse-box hidden-text" id="verseBox"></div>
+      <button class="peek" id="peekBtn">Show the text</button>
+
+      <div class="stage">
+        <div class="ring" id="ring">
+          <div class="halo pulse" style="display:none"></div>
+          <svg width="220" height="220" viewBox="0 0 220 220">
+            <circle class="track" cx="110" cy="110" r="100"></circle>
+            <circle class="prog" id="ringProg" cx="110" cy="110" r="100"></circle>
+          </svg>
+          <div class="core">
+            <div class="count" id="ringCount">15</div>
+            <div class="hint" id="ringHint">seconds</div>
+          </div>
+        </div>
+        <button class="mic-btn" id="micBtn">Start reciting</button>
+      </div>
+
+      <div class="live" id="live" aria-live="polite"></div>
+
+      <div class="result" id="result" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- ================= SUMMARY ================= -->
+  <section class="screen" id="summary">
+    <div class="card pad">
+      <h2 class="section" id="sumTitle">Session complete</h2>
+      <p class="lead" id="sumLead"></p>
+      <div class="stat-grid">
+        <div class="big"><div class="v" id="sPassed">0/0</div><div class="k">Passed</div></div>
+        <div class="big"><div class="v" id="sAcc">—</div><div class="k">Avg accuracy</div></div>
+        <div class="big"><div class="v" id="sTime">—</div><div class="k">Avg time</div></div>
+        <div class="big"><div class="v" id="sBest">—</div><div class="k">Best streak</div></div>
+      </div>
+      <div class="log" id="log"></div>
+      <button class="btn block" id="againBtn" style="margin-top:18px">Back to start</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   By Heart — scripture recitation trainer
+   Single-file web app. No build step, no backend, no API keys.
+   Speech in  : Web Speech API (SpeechRecognition)
+   Speech out : Web Speech API (speechSynthesis)
+   Scripture  : embedded public-domain collections + bible-api.com
+   ============================================================ */
+
+/* ---------- tiny safe storage (won't crash sandboxed iframes) ---------- */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v==null?d:JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+
+/* ---------- embedded public-domain passages (KJV) ---------- */
+const COLLECTIONS = {
+  popular: { name:"Popular verses", sub:"8 well-loved passages", translation:"KJV", verses:[
+    ["John 3:16","For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."],
+    ["Romans 8:28","And we know that all things work together for good to them that love God, to them who are the called according to his purpose."],
+    ["Philippians 4:13","I can do all things through Christ which strengtheneth me."],
+    ["Proverbs 3:5","Trust in the LORD with all thine heart; and lean not unto thine own understanding."],
+    ["Proverbs 3:6","In all thy ways acknowledge him, and he shall direct thy paths."],
+    ["Joshua 1:9","Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest."],
+    ["Isaiah 40:31","But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint."],
+    ["Psalm 46:1","God is our refuge and strength, a very present help in trouble."],
+  ]},
+  psalm23: { name:"Psalm 23", sub:"The shepherd psalm, all 6 verses", translation:"KJV", verses:[
+    ["Psalm 23:1","The LORD is my shepherd; I shall not want."],
+    ["Psalm 23:2","He maketh me to lie down in green pastures: he leadeth me beside the still waters."],
+    ["Psalm 23:3","He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake."],
+    ["Psalm 23:4","Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."],
+    ["Psalm 23:5","Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over."],
+    ["Psalm 23:6","Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the LORD for ever."],
+  ]},
+  beatitudes: { name:"The Beatitudes", sub:"Matthew 5:3–10", translation:"KJV", verses:[
+    ["Matthew 5:3","Blessed are the poor in spirit: for theirs is the kingdom of heaven."],
+    ["Matthew 5:4","Blessed are they that mourn: for they shall be comforted."],
+    ["Matthew 5:5","Blessed are the meek: for they shall inherit the earth."],
+    ["Matthew 5:6","Blessed are they which do hunger and thirst after righteousness: for they shall be filled."],
+    ["Matthew 5:7","Blessed are the merciful: for they shall obtain mercy."],
+    ["Matthew 5:8","Blessed are the pure in heart: for they shall see God."],
+    ["Matthew 5:9","Blessed are the peacemakers: for they shall be called the children of God."],
+    ["Matthew 5:10","Blessed are they which are persecuted for righteousness' sake: for theirs is the kingdom of heaven."],
+  ]},
+  love: { name:"Love is patient", sub:"1 Corinthians 13:4–7", translation:"KJV", verses:[
+    ["1 Corinthians 13:4","Charity suffereth long, and is kind; charity envieth not; charity vaunteth not itself, is not puffed up,"],
+    ["1 Corinthians 13:5","Doth not behave itself unseemly, seeketh not her own, is not easily provoked, thinketh no evil;"],
+    ["1 Corinthians 13:6","Rejoiceth not in iniquity, but rejoiceth in the truth;"],
+    ["1 Corinthians 13:7","Beareth all things, believeth all things, hopeth all things, endureth all things."],
+  ]},
+  lords: { name:"The Lord's Prayer", sub:"Matthew 6:9–13", translation:"KJV", verses:[
+    ["Matthew 6:9","Our Father which art in heaven, Hallowed be thy name."],
+    ["Matthew 6:10","Thy kingdom come, Thy will be done in earth, as it is in heaven."],
+    ["Matthew 6:11","Give us this day our daily bread."],
+    ["Matthew 6:12","And forgive us our debts, as we forgive our debtors."],
+    ["Matthew 6:13","And lead us not into temptation, but deliver us from evil: For thine is the kingdom, and the power, and the glory, for ever. Amen."],
+  ]},
+};
+
+/* books + KJV chapter counts, for the sequential picker */
+const BOOKS = [
+  ["Genesis",50],["Exodus",40],["Leviticus",27],["Numbers",36],["Deuteronomy",34],
+  ["Joshua",24],["Judges",21],["Ruth",4],["1 Samuel",31],["2 Samuel",24],
+  ["1 Kings",22],["2 Kings",25],["1 Chronicles",29],["2 Chronicles",36],["Ezra",10],
+  ["Nehemiah",13],["Esther",10],["Job",42],["Psalms",150],["Proverbs",31],
+  ["Ecclesiastes",12],["Song of Solomon",8],["Isaiah",66],["Jeremiah",52],["Lamentations",5],
+  ["Ezekiel",48],["Daniel",12],["Hosea",14],["Joel",3],["Amos",9],["Obadiah",1],
+  ["Jonah",4],["Micah",7],["Nahum",3],["Habakkuk",3],["Zephaniah",3],["Haggai",2],
+  ["Zechariah",14],["Malachi",4],["Matthew",28],["Mark",16],["Luke",24],["John",21],
+  ["Acts",28],["Romans",16],["1 Corinthians",16],["2 Corinthians",13],["Galatians",6],
+  ["Ephesians",6],["Philippians",4],["Colossians",4],["1 Thessalonians",5],["2 Thessalonians",3],
+  ["1 Timothy",6],["2 Timothy",4],["Titus",3],["Philemon",1],["Hebrews",13],["James",5],
+  ["1 Peter",5],["2 Peter",3],["1 John",5],["2 John",1],["3 John",1],["Jude",1],["Revelation",22],
+];
+
+/* ---------- app state ---------- */
+const settings = Object.assign({
+  accuracy:90, timeLimit:15, hideText:true, readBack:true, translation:"kjv"
+}, store.get("byheart.settings", {}));
+settings.translation = "kjv"; // King James Version only
+
+let session = null;        // { queue, index, results:[], mode, cursor }
+let recognition = null;
+let recognizing = false;
+let ringRAF = null, ringStart = 0, hardStop = null;
+let heardFinal = "", heardInterim = "";
+const RING_C = 2 * Math.PI * 100;
+
+/* ---------- element helpers ---------- */
+const $ = s => document.querySelector(s);
+const el = (id) => document.getElementById(id);
+function show(screen){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  el(screen).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ============================================================
+   SETUP SCREEN
+   ============================================================ */
+function renderCollections(){
+  const box = el("collections");
+  box.innerHTML = "";
+  Object.entries(COLLECTIONS).forEach(([key,c])=>{
+    const b = document.createElement("button");
+    b.className = "pick";
+    b.innerHTML = `<span class="t">${c.name}</span><span class="s">${c.sub}</span>`;
+    b.onclick = ()=> startSession(c.verses.map(v=>({ref:v[0], text:v[1], translation:c.translation})), {mode:"list", label:c.name});
+    box.appendChild(b);
+  });
+}
+
+function renderBookPickers(){
+  const bs = el("bookSel"), cs = el("chapSel");
+  bs.innerHTML = BOOKS.map((b,i)=>`<option value="${i}">${b[0]}</option>`).join("");
+  const fillChaps = ()=>{
+    const n = BOOKS[+bs.value][1];
+    cs.innerHTML = Array.from({length:n},(_,i)=>`<option value="${i+1}">Ch ${i+1}</option>`).join("");
+  };
+  bs.onchange = fillChaps; fillChaps();
+}
+
+function syncSettingsUI(){
+  el("accVal").textContent = settings.accuracy + "%";
+  el("timeVal").textContent = settings.timeLimit + "s";
+  el("hideChk").checked = settings.hideText;
+  el("ttsChk").checked = settings.readBack;
+}
+
+function wireSettings(){
+  document.querySelectorAll("[data-step]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const d = +btn.dataset.d;
+      if(btn.dataset.step==="acc") settings.accuracy = Math.max(50, Math.min(100, settings.accuracy + d));
+      else settings.timeLimit = Math.max(5, Math.min(120, settings.timeLimit + d));
+      store.set("byheart.settings", settings); syncSettingsUI();
+    };
+  });
+  el("hideChk").onchange = e=>{ settings.hideText = e.target.checked; store.set("byheart.settings",settings); };
+  el("ttsChk").onchange  = e=>{ settings.readBack = e.target.checked; store.set("byheart.settings",settings); };
+}
+
+/* fetch a reference from bible-api.com (public-domain translations) */
+async function fetchReference(ref){
+  const q = encodeURIComponent(ref.trim().replace(/\s+/g," "));
+  const url = `https://bible-api.com/${q}?translation=${settings.translation}`;
+  const res = await fetch(url);
+  if(!res.ok) throw new Error("Reference not found");
+  const data = await res.json();
+  if(!data.verses || !data.verses.length) throw new Error("Reference not found");
+  const tr = (data.translation_id||settings.translation).toUpperCase();
+  return data.verses.map(v=>({
+    ref: `${v.book_name} ${v.chapter}:${v.verse}`,
+    text: v.text.replace(/\s+/g," ").trim(),
+    translation: tr,
+    book_id: v.book_name, chapter:v.chapter, verse:v.verse
+  }));
+}
+
+async function addByReference(){
+  const ref = el("refInput").value.trim();
+  if(!ref) return;
+  const btn = el("refBtn"); const old = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  try{
+    const verses = await fetchReference(ref);
+    startSession(verses, {mode:"list", label:ref});
+  }catch(err){
+    btn.disabled = false; btn.textContent = old;
+    flashQueueInfo(`Couldn't fetch "${ref}". Check the spelling, or the network may be blocked in this preview. Try a quick collection instead.`, true);
+  }
+}
+
+function flashQueueInfo(msg, warn){
+  const q = el("queueInfo");
+  q.style.display = "block";
+  q.className = "note" + (warn ? " warn":"");
+  q.textContent = msg;
+}
+
+/* ============================================================
+   SESSION + PRACTICE
+   ============================================================ */
+function startSession(verses, opts){
+  session = {
+    queue: verses.slice(),
+    index: 0,
+    results: [],
+    mode: opts.mode,             // "list" | "sequential"
+    cursor: opts.cursor || null, // for sequential fetching
+    label: opts.label || "Session"
+  };
+  el("endBtn").style.display = "";
+  el("progress").classList.remove("hidden");
+  show("practice");
+  loadVerse();
+}
+
+async function startSequential(){
+  const bi = +el("bookSel").value, ch = +el("chapSel").value;
+  const seqBtn = el("seqBtn"); const old = seqBtn.textContent;
+  seqBtn.disabled = true; seqBtn.innerHTML = '<span class="spinner"></span>';
+  try{
+    const verses = await fetchReference(`${BOOKS[bi][0]} ${ch}`);
+    seqBtn.disabled = false; seqBtn.textContent = old;
+    startSession(verses, {mode:"sequential", label:`${BOOKS[bi][0]} ${ch}→`, cursor:{book:bi, chap:ch}});
+  }catch(err){
+    seqBtn.disabled = false; seqBtn.textContent = old;
+    flashQueueInfo("Couldn't start sequential mode — the scripture source may be blocked in this preview. It will work when the app is hosted on your own domain.", true);
+  }
+}
+
+/* when a sequential chapter is exhausted, pull the next one */
+async function extendSequential(){
+  if(session.mode!=="sequential" || !session.cursor) return false;
+  let {book, chap} = session.cursor;
+  if(chap < BOOKS[book][1]) chap++;
+  else if(book < BOOKS.length-1){ book++; chap = 1; }
+  else return false; // whole Bible finished
+  try{
+    const verses = await fetchReference(`${BOOKS[book][0]} ${chap}`);
+    session.queue.push(...verses);
+    session.cursor = {book, chap};
+    return true;
+  }catch(e){ return false; }
+}
+
+function currentVerse(){ return session.queue[session.index]; }
+
+function loadVerse(){
+  resetResult();
+  const v = currentVerse();
+  el("pRef").textContent = v.ref;
+  el("pTransl").textContent = v.translation || "";
+  const vb = el("verseBox");
+  vb.textContent = v.text;
+  vb.classList.toggle("hidden-text", settings.hideText);
+  el("peekBtn").textContent = settings.hideText ? "Show the text" : "Hide the text";
+  el("peekBtn").style.display = settings.hideText ? "" : "none";
+  setRing(settings.timeLimit, "seconds", RING_C, "var(--accent)");
+  el("micBtn").className = "mic-btn";
+  el("micBtn").textContent = "Start reciting";
+  el("micBtn").disabled = false;
+  el("live").innerHTML = "";
+  updateProgress();
+}
+
+function updateProgress(){
+  const total = session.mode==="sequential" ? session.queue.length : session.queue.length;
+  const pct = ((session.index) / Math.max(total,1)) * 100;
+  el("progressBar").style.width = Math.min(pct,100) + "%";
+}
+
+function resetResult(){
+  el("result").style.display = "none";
+  el("result").innerHTML = "";
+}
+
+/* ---------- the listening ring ---------- */
+function setRing(count, hint, offset, color){
+  el("ringCount").textContent = count;
+  el("ringHint").textContent = hint;
+  const p = el("ringProg");
+  p.style.strokeDasharray = RING_C;
+  p.style.strokeDashoffset = offset;
+  p.style.stroke = color;
+}
+
+function animateRing(){
+  const elapsed = (performance.now() - ringStart)/1000;
+  const remain = Math.max(0, settings.timeLimit - elapsed);
+  const frac = Math.min(1, elapsed/settings.timeLimit);
+  el("ringProg").style.strokeDashoffset = RING_C * (1 - frac);
+  el("ringCount").textContent = Math.ceil(remain);
+  if(recognizing) ringRAF = requestAnimationFrame(animateRing);
+}
+
+/* ============================================================
+   SPEECH RECOGNITION
+   ============================================================ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function beginRecite(){
+  if(!SR){ return; }
+  heardFinal = ""; heardInterim = "";
+  recognition = new SR();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onstart = ()=>{
+    recognizing = true;
+    ringStart = performance.now();
+    el("ring").classList.add("listening");
+    el("ring").querySelector(".halo").style.display = "block";
+    el("micBtn").className = "mic-btn stop";
+    el("micBtn").textContent = "Stop";
+    el("ringHint").textContent = "listening";
+    ringRAF = requestAnimationFrame(animateRing);
+    // hard cut-off at the time limit
+    hardStop = setTimeout(()=> stopRecite(true), settings.timeLimit*1000 + 250);
+  };
+
+  recognition.onresult = (ev)=>{
+    heardInterim = "";
+    for(let i=ev.resultIndex; i<ev.results.length; i++){
+      const t = ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) heardFinal += t + " ";
+      else heardInterim += t;
+    }
+    const shown = (heardFinal + heardInterim).trim();
+    el("live").innerHTML = shown ? `<b>“</b>${shown}<b>”</b>` : "";
+  };
+
+  recognition.onerror = (ev)=>{
+    if(ev.error==="not-allowed" || ev.error==="service-not-allowed"){
+      el("live").innerHTML = `<b>Microphone blocked.</b> Allow mic access, then tap Start again.`;
+    } else if(ev.error==="no-speech"){
+      el("live").innerHTML = `No speech heard — try again a little louder.`;
+    }
+  };
+
+  recognition.onend = ()=>{ if(recognizing) finishAttempt(); };
+
+  try { recognition.start(); }
+  catch(e){ /* already started */ }
+}
+
+function stopRecite(fromTimeout){
+  if(!recognizing) return;
+  recognizing = false;
+  clearTimeout(hardStop);
+  cancelAnimationFrame(ringRAF);
+  const elapsed = (performance.now() - ringStart)/1000;
+  session._lastElapsed = elapsed;
+  session._timedOut = !!fromTimeout && elapsed >= settings.timeLimit;
+  try { recognition.stop(); } catch(e){ finishAttempt(); }
+}
+
+function finishAttempt(){
+  el("ring").classList.remove("listening");
+  el("ring").querySelector(".halo").style.display = "none";
+  el("micBtn").disabled = true;
+  const heard = (heardFinal + heardInterim).trim();
+  const elapsed = session._lastElapsed != null ? session._lastElapsed : settings.timeLimit;
+  scoreAttempt(heard, elapsed);
+}
+
+/* ============================================================
+   SCORING  (word-level edit distance → accuracy + diff)
+   ============================================================ */
+function tokenize(s){
+  return s.toLowerCase()
+    .replace(/[\u2018\u2019]/g,"'")
+    .replace(/[^a-z0-9'\s]/g," ")
+    .replace(/\b'\b/g," ")
+    .replace(/\s+/g," ").trim()
+    .split(" ").filter(Boolean);
+}
+
+/* returns {accuracy, ops} where ops classify each aligned position */
+function align(refText, hypText){
+  const ref = tokenize(refText), hyp = tokenize(hypText);
+  const n = ref.length, m = hyp.length;
+  const dp = Array.from({length:n+1}, ()=> new Array(m+1).fill(0));
+  for(let i=0;i<=n;i++) dp[i][0]=i;
+  for(let j=0;j<=m;j++) dp[0][j]=j;
+  for(let i=1;i<=n;i++){
+    for(let j=1;j<=m;j++){
+      const cost = ref[i-1]===hyp[j-1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+cost);
+    }
+  }
+  // backtrace for a readable diff
+  let i=n, j=m; const ops=[];
+  while(i>0 || j>0){
+    if(i>0 && j>0 && dp[i][j]===dp[i-1][j-1] + (ref[i-1]===hyp[j-1]?0:1)){
+      ops.push({type: ref[i-1]===hyp[j-1] ? "ok":"sub", ref:ref[i-1], hyp:hyp[j-1]}); i--; j--;
+    } else if(i>0 && dp[i][j]===dp[i-1][j]+1){
+      ops.push({type:"del", ref:ref[i-1]}); i--;
+    } else {
+      ops.push({type:"ins", hyp:hyp[j-1]}); j--;
+    }
+  }
+  ops.reverse();
+  const dist = dp[n][m];
+  const accuracy = n===0 ? 0 : Math.max(0, 1 - dist/n);
+  return {accuracy: Math.round(accuracy*100), ops, refLen:n, hypLen:m};
+}
+
+function scoreAttempt(heard, elapsed){
+  const v = currentVerse();
+  const {accuracy, ops, hypLen} = align(v.text, heard);
+  const accPass  = accuracy >= settings.accuracy;
+  const timePass = elapsed <= settings.timeLimit + 0.25;
+  const passed = accPass && timePass && hypLen>0;
+
+  // colour the ring by result
+  setRing(passed ? "✓" : accuracy+"%", passed?"passed":"score",
+          0, passed ? "var(--gold)" : "var(--brick)");
+
+  session.results.push({ref:v.ref, accuracy, elapsed, passed});
+  renderResult(v, heard, accuracy, elapsed, ops, {accPass, timePass, hypLen});
+
+  if(passed && settings.readBack){
+    readBack(v.text);
+  }
+}
+
+function diffHTML(ops){
+  const exp = ops.filter(o=>o.type!=="ins").map(o=>{
+    if(o.type==="ok") return `<span class="w-ok">${o.ref}</span>`;
+    return `<span class="w-miss">${o.ref}</span>`;
+  }).join(" ");
+  const heard = ops.filter(o=>o.type!=="del").map(o=>{
+    if(o.type==="ok") return `<span class="w-ok">${o.hyp}</span>`;
+    if(o.type==="sub") return `<span class="w-extra">${o.hyp}</span>`;
+    return `<span class="w-extra">${o.hyp}</span>`;
+  }).join(" ");
+  return {exp, heard};
+}
+
+function renderResult(v, heard, accuracy, elapsed, ops, flags){
+  const box = el("result");
+  const passed = flags.accPass && flags.timePass && flags.hypLen>0;
+  const {exp, heardStr} = (()=>{ const d=diffHTML(ops); return {exp:d.exp, heardStr:d.heard}; })();
+
+  let reason = "";
+  if(!passed){
+    if(flags.hypLen===0) reason = "Nothing was heard. Check your mic and try again.";
+    else if(!flags.accPass && !flags.timePass) reason = `Below ${settings.accuracy}% and over ${settings.timeLimit}s.`;
+    else if(!flags.accPass) reason = `Accuracy was under ${settings.accuracy}%.`;
+    else reason = `Over the ${settings.timeLimit}s limit.`;
+  }
+
+  box.innerHTML = `
+    <div class="divider"></div>
+    <div class="verdict">
+      <span class="badge ${passed?'pass':'fail'}">${passed?'Committed to memory':'Not yet'}</span>
+    </div>
+    ${reason?`<div class="note warn" style="margin:0 0 14px">${reason}</div>`:""}
+    <div class="metrics">
+      <div class="metric ${flags.accPass?'ok':'bad'}"><div class="v">${accuracy}%</div><div class="k">Accuracy</div></div>
+      <div class="metric ${flags.timePass?'ok':'bad'}"><div class="v">${elapsed.toFixed(1)}s</div><div class="k">Time</div></div>
+    </div>
+    <div class="diff">
+      <p class="dl">The verse</p>
+      <div class="txt">${exp}</div>
+      <p class="dl">What you said</p>
+      <div class="txt">${heardStr || '<span class="w-extra">—</span>'}</div>
+    </div>
+    <div class="actions">
+      ${passed
+        ? `<button class="btn gold" id="nextBtn">Next verse →</button>`
+        : `<button class="btn" id="retryBtn">Try again</button>
+           <button class="btn secondary" id="revealBtn">Read it to me</button>
+           <button class="btn quiet" id="skipBtn">Skip</button>`}
+    </div>
+  `;
+  box.style.display = "block";
+
+  if(passed){
+    el("nextBtn").onclick = advance;
+  } else {
+    el("retryBtn").onclick = loadVerse;
+    el("revealBtn").onclick = ()=> readBack(v.text);
+    el("skipBtn").onclick = advance;
+  }
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+async function advance(){
+  session.index++;
+  // sequential mode: top up the queue when we near the end
+  if(session.mode==="sequential" && session.index >= session.queue.length){
+    el("live").innerHTML = '<span class="spinner"></span> fetching the next chapter…';
+    const more = await extendSequential();
+    if(!more){ return finishSession(true); }
+  }
+  if(session.index >= session.queue.length){ return finishSession(false); }
+  loadVerse();
+}
+
+/* ============================================================
+   TEXT-TO-SPEECH
+   ============================================================ */
+let voices = [];
+function loadVoices(){ voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; }
+if(window.speechSynthesis){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+}
+function readBack(text){
+  if(!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const en = voices.find(v=>/en[-_]/i.test(v.lang)) || voices[0];
+  if(en) u.voice = en;
+  u.rate = 0.98; u.pitch = 1;
+  speechSynthesis.speak(u);
+}
+
+/* ============================================================
+   SUMMARY
+   ============================================================ */
+function finishSession(exhausted){
+  const r = session.results;
+  const passed = r.filter(x=>x.passed).length;
+  const accs = r.map(x=>x.accuracy);
+  const times = r.filter(x=>x.passed).map(x=>x.elapsed);
+  const avgAcc = accs.length ? Math.round(accs.reduce((a,b)=>a+b,0)/accs.length) : 0;
+  const avgTime = times.length ? (times.reduce((a,b)=>a+b,0)/times.length) : 0;
+
+  let streak=0, best=0;
+  r.forEach(x=>{ if(x.passed){streak++; best=Math.max(best,streak);} else streak=0; });
+
+  el("sumTitle").textContent = exhausted ? "You reached the end" : "Session complete";
+  el("sumLead").textContent = exhausted
+    ? "That's the whole of it — every verse in the run recited."
+    : `You worked through ${session.label}.`;
+  el("sPassed").textContent = `${passed}/${r.length}`;
+  el("sAcc").textContent = r.length ? avgAcc+"%" : "—";
+  el("sTime").textContent = times.length ? avgTime.toFixed(1)+"s" : "—";
+  el("sBest").textContent = best;
+
+  el("log").innerHTML = r.map(x=>`
+    <div class="item">
+      <span class="r">${x.ref}</span>
+      <span class="tick ${x.passed?'pass':'fail'}">${x.passed?'✓ '+x.accuracy+'%':'○ '+x.accuracy+'%'}</span>
+    </div>`).join("");
+
+  el("progress").classList.add("hidden");
+  el("endBtn").style.display = "none";
+  show("summary");
+}
+
+/* ============================================================
+   WIRING
+   ============================================================ */
+function wire(){
+  renderCollections();
+  renderBookPickers();
+  syncSettingsUI();
+  wireSettings();
+
+  el("refBtn").onclick = addByReference;
+  el("refInput").addEventListener("keydown", e=>{ if(e.key==="Enter") addByReference(); });
+  el("seqBtn").onclick = startSequential;
+
+  el("micBtn").onclick = ()=>{
+    if(!SR){ el("live").innerHTML = "Speech recognition isn't available in this browser."; return; }
+    if(recognizing) stopRecite(false); else beginRecite();
+  };
+  el("peekBtn").onclick = ()=>{
+    const vb = el("verseBox");
+    const hidden = vb.classList.toggle("hidden-text");
+    el("peekBtn").textContent = hidden ? "Show the text" : "Hide the text";
+  };
+
+  el("endBtn").onclick = ()=>{ if(recognizing) stopRecite(false); if(session && session.results.length) finishSession(false); else backToStart(); };
+  el("againBtn").onclick = backToStart;
+
+  // support / capability note
+  const notes = [];
+  if(!SR) notes.push("This browser has no speech recognition — use Chrome or Edge (Android or desktop) for the mic to work. Safari works on recent iOS.");
+  if(!window.isSecureContext) notes.push("Open this page over HTTPS (or localhost) so the microphone can be used.");
+  el("supportNote").innerHTML = notes.length
+    ? "⚠︎ " + notes.join(" ")
+    : "Recites via your browser's speech engine. Nothing is uploaded — recognition and playback run on-device. Scripture text is the King James Version (public domain).";
+}
+
+function backToStart(){
+  session = null;
+  el("progress").classList.add("hidden");
+  el("endBtn").style.display = "none";
+  el("queueInfo").style.display = "none";
+  el("refInput").value = "";
+  show("setup");
+}
+
+wire();
+</script>
+</body>
+</html>
