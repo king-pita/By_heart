@@ -142,6 +142,25 @@
   .note{font-size:.82rem;color:var(--muted);background:var(--accent-soft);border-radius:10px;padding:12px 14px;margin-top:12px}
   .note.warn{background:var(--brick-soft);color:#7a3229}
 
+  /* duel */
+  .duel-score{display:flex;align-items:stretch;gap:8px;margin-bottom:12px}
+  .duel-score .side{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+  .duel-score .side.lead-you{border-color:var(--accent);background:var(--accent-soft)}
+  .duel-score .side.lead-app{border-color:var(--gold);background:var(--gold-soft)}
+  .duel-score .who{font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .duel-score .pts{font-family:var(--serif);font-size:1.5rem;font-weight:600;line-height:1.1}
+  .duel-score .vs{display:flex;align-items:center;color:var(--muted);font-size:.8rem;font-weight:600}
+  .appturn{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .appturn .h{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+  .appturn .ar{font-family:var(--serif);font-size:1.05rem;margin-bottom:4px}
+  .appturn .av{font-family:var(--serif);font-size:.98rem;color:var(--muted);line-height:1.6}
+  .appturn .am{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .appturn .am .b{font-size:.74rem;font-weight:600;border-radius:999px;padding:5px 11px;background:var(--accent-soft);color:var(--accent)}
+  .appturn .am .b.bad{background:var(--brick-soft);color:#7a3229}
+  .appturn .am .b.good{background:var(--gold-soft);color:#8a6d24}
+  .round-line{font-family:var(--serif);font-size:1.15rem;font-weight:600;margin:12px 0 2px}
+  .round-line.you{color:var(--accent)} .round-line.app{color:var(--gold)} .round-line.draw{color:var(--muted)}
+
   /* quiz */
   .qcount{font-size:.72rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
   .qtext{font-family:var(--serif);font-size:1.25rem;line-height:1.5;margin:8px 0 16px}
@@ -253,7 +272,23 @@
         <button data-sector="nt">New Testament</button>
       </div>
 
-      <div class="eyebrow">Rules of practice</div>
+      <div class="eyebrow">How to play</div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="duel" class="on">Duel the app</button>
+        <button data-mode="solo">Solo practice</button>
+      </div>
+      <p class="lead" id="modeBlurb" style="margin:8px 0 0;font-size:.82rem">You recite, the app referees — then the app recites too. Highest score takes the round.</p>
+
+      <div id="diffRow">
+        <div class="eyebrow">Your opponent</div>
+        <div class="seg" id="diffSeg">
+          <button data-diff="easy">Gentle</button>
+          <button data-diff="fair" class="on">Fair</button>
+          <button data-diff="hard">Relentless</button>
+        </div>
+      </div>
+
+      <div class="eyebrow">Rules of play</div>
       <div class="set-row">
         <div class="lab">Accuracy needed<small>Share of words you must get right</small></div>
         <div class="stepper"><button data-step="acc" data-d="-5">−</button><span id="accVal">90%</span><button data-step="acc" data-d="5">+</button></div>
@@ -279,6 +314,7 @@
   <section class="screen" id="practice">
     <div class="card pad">
       <div class="backrow"><button class="ghost-btn" id="endReciteBtn">End &amp; save</button><span class="transl" id="pSector"></span></div>
+      <div id="duelScore" class="duel-score" style="display:none"></div>
       <div class="practice-head"><span class="ref" id="pRef">—</span><span class="transl" id="pTransl"></span></div>
       <div class="rules-strip">
         <span class="chip" id="chipAcc">≥ 90%</span>
@@ -307,7 +343,8 @@
       <div class="backrow"><button class="ghost-btn" data-go="home">← Home</button><span class="transl">New Testament</span></div>
       <div id="quizIntro">
         <h2 class="section">New Testament quiz</h2>
-        <p class="lead">Ten questions, multiple choice, drawn at random from the New Testament. Answer, learn, and build your best score.</p>
+        <p class="lead">Ten hard questions per round, drawn at random from a bank of over a thousand — recall of names and places, verse completion, and fine details from Matthew to Revelation.</p>
+        <p class="lead" id="quizBank" style="margin-top:-8px;font-size:.82rem"></p>
         <button class="btn block" id="startQuizBtn">Start the quiz</button>
       </div>
       <div id="quizPlay" style="display:none">
@@ -431,31 +468,60 @@ const EMBED={ ot:EMBED_OT, nt:EMBED_NT, whole:[...EMBED_OT,...EMBED_NT] };
 
 /* ---------- NT quiz bank ---------- */
 const QUIZ=[
-  ["In which town was Jesus born?","Bethlehem",["Nazareth","Jerusalem","Capernaum"]],
-  ["Who baptized Jesus?","John the Baptist",["Peter","Paul","Andrew"]],
-  ["How many disciples did Jesus choose?","Twelve",["Seven","Ten","Three"]],
-  ["Who denied Jesus three times?","Peter",["Judas","Thomas","John"]],
-  ["Who betrayed Jesus for thirty pieces of silver?","Judas Iscariot",["Peter","Barabbas","Pilate"]],
-  ["On what did Jesus ride into Jerusalem?","A donkey",["A horse","A camel","A chariot"]],
-  ["Which apostle was formerly named Saul?","Paul",["Peter","Silas","Timothy"]],
-  ["How many books are in the New Testament?","27",["39","66","12"]],
-  ["Who wrote the book of Revelation?","John",["Paul","Luke","Peter"]],
-  ["What was Matthew's occupation before following Jesus?","Tax collector",["Fisherman","Carpenter","Physician"]],
-  ["Which Gospel writer is traditionally called a physician?","Luke",["Mark","Matthew","John"]],
-  ["Which Roman governor sentenced Jesus?","Pontius Pilate",["Herod","Caesar","Felix"]],
-  ["At which wedding did Jesus turn water into wine?","Cana",["Bethany","Nazareth","Jericho"]],
-  ["How many loaves fed the five thousand?","Five",["Two","Seven","Twelve"]],
-  ["Who helped carry Jesus' cross?","Simon of Cyrene",["Joseph of Arimathea","Nicodemus","Peter"]],
-  ["Which disciple doubted the resurrection until he saw Jesus?","Thomas",["Philip","Nathanael","James"]],
-  ["What did Jesus call the greatest commandment?","Love the Lord your God",["Do not steal","Honour your parents","Keep the Sabbath"]],
-  ["In which city did the Holy Spirit come at Pentecost?","Jerusalem",["Antioch","Rome","Damascus"]],
-  ["Who was raised from the dead after four days?","Lazarus",["Jairus' daughter","The widow's son","Tabitha"]],
-  ["What is the first book of the New Testament?","Matthew",["Mark","Acts","Romans"]],
-  ["What is the last book of the New Testament?","Revelation",["Jude","John","Acts"]],
-  ["Who was the mother of Jesus?","Mary",["Elizabeth","Martha","Anna"]],
-  ["What sign did Judas use to betray Jesus?","A kiss",["A handshake","A wave","A whistle"]],
-  ["In which river was Jesus baptized?","Jordan",["Nile","Euphrates","Tigris"]],
+  ["Who presided as high priest over Jesus' trial?","Caiaphas",["Annas","Gamaliel","Nicodemus"]],
+  ["Which disciple is called 'the Zealot'?","Simon",["Judas","Thaddaeus","Bartholomew"]],
+  ["Who was chosen by lot to replace Judas among the Twelve?","Matthias",["Barnabas","Silas","Stephen"]],
+  ["On which island was Paul shipwrecked on the way to Rome?","Malta",["Cyprus","Crete","Patmos"]],
+  ["Who baptized the Ethiopian official on the desert road?","Philip",["Peter","Paul","Barnabas"]],
+  ["Which couple fell dead after lying about their gift to the church?","Ananias and Sapphira",["Aquila and Priscilla","Andronicus and Junia","Zacharias and Elisabeth"]],
+  ["What was Paul's trade?","Tentmaker",["Fisherman","Physician","Silversmith"]],
+  ["Who was the first Christian martyr?","Stephen",["James","Antipas","Stephanas"]],
+  ["To which lukewarm church was Revelation's rebuke written?","Laodicea",["Ephesus","Smyrna","Philadelphia"]],
+  ["Which Roman centurion's household did Peter visit and baptize?","Cornelius",["Julius","Claudius Lysias","Publius"]],
+  ["What city was Paul's birthplace?","Tarsus",["Antioch","Damascus","Ephesus"]],
+  ["Who is called 'the beloved physician'?","Luke",["Mark","Demas","Titus"]],
+  ["Which epistle pleads for a runaway slave?","Philemon",["Titus","Jude","Philippians"]],
+  ["Whom did Pilate release in place of Jesus?","Barabbas",["Bar-Jesus","Bartimaeus","Barsabbas"]],
+  ["In which garden was Jesus arrested?","Gethsemane",["Eden","Golgotha","Siloam"]],
+  ["Which prophet did Jesus read from in the Nazareth synagogue?","Isaiah",["Jeremiah","Daniel","Joel"]],
+  ["Whom did Jesus raise from the dead at Nain?","A widow's son",["Lazarus","Jairus' daughter","Tabitha"]],
+  ["Who wrote the Acts of the Apostles?","Luke",["Paul","Peter","Mark"]],
+  ["Which is the shortest of the four Gospels?","Mark",["Matthew","Luke","John"]],
+  ["How many days passed between the resurrection and the ascension?","Forty",["Three","Seven","Fifty"]],
+  ["Which tax collector climbed a sycamore tree to see Jesus?","Zacchaeus",["Matthew","Bartimaeus","Nicodemus"]],
+  ["Who was exiled to the island of Patmos?","John",["Peter","Paul","Timothy"]],
+  ["Which king had James, brother of John, put to death?","Herod Agrippa",["Herod Antipas","Herod the Great","Archelaus"]],
+  ["Before which governor did Paul appeal to Caesar?","Festus",["Felix","Pilate","Gallio"]],
+  ["The sign above Jesus on the cross named him king of whom?","The Jews",["Israel","Judea","Galilee"]],
+  ["The 'fruit of the Spirit' is listed in which book?","Galatians",["Ephesians","Romans","James"]],
+  ["'The wages of sin is death' appears in which book?","Romans",["Galatians","Hebrews","John"]],
+  ["How many did the risen Jesus join on the road to Emmaus?","Two",["Three","Seven","Twelve"]],
+  ["Who said 'My Lord and my God' after touching Jesus' wounds?","Thomas",["Peter","Philip","Nathanael"]],
+  ["Which sea did Jesus walk upon?","Sea of Galilee",["Dead Sea","Mediterranean Sea","Red Sea"]],
+  ["How many baskets of fragments remained after feeding the five thousand?","Twelve",["Seven","Five","Three"]],
+  ["At whose prompting was John the Baptist beheaded?","Herodias",["Drusilla","Bernice","Salome the elder"]],
+  ["Which Herod ordered John the Baptist beheaded?","Herod Antipas",["Herod Agrippa","Herod the Great","Herod Philip"]],
+  ["Who ran with Peter to the empty tomb?","John",["Andrew","James","Thomas"]],
+  ["What rested on the disciples at Pentecost?","Tongues of fire",["A bright cloud","A rushing river","A pillar of light"]],
+  ["Which apostle was a Pharisee before his conversion?","Paul",["Peter","John","Andrew"]],
+  ["How many churches are addressed in Revelation?","Seven",["Three","Ten","Twelve"]],
+  ["Which Gospel opens 'In the beginning was the Word'?","John",["Matthew","Mark","Luke"]],
+  ["Which Gospel begins with a genealogy from Abraham?","Matthew",["Mark","Luke","John"]],
+  ["'Faith without works is dead' is taught in which book?","James",["Hebrews","Jude","Romans"]],
+  ["Who was Timothy's mother, praised for her faith?","Eunice",["Lois","Priscilla","Phebe"]],
+  ["Who was Timothy's grandmother, praised for her faith?","Lois",["Eunice","Dorcas","Anna"]],
+  ["Which sorcerer on Cyprus did Paul strike blind?","Elymas",["Simon","Demetrius","Sceva"]],
+  ["In Athens, Paul preached before which council?","the Areopagus",["the Sanhedrin","the Praetorium","the Portico"]],
+  ["Which silversmith started a riot against Paul in Ephesus?","Demetrius",["Alexander","Diotrephes","Tertullus"]],
+  ["Which book immediately follows Acts?","Romans",["James","John","Hebrews"]],
+  ["Who called himself 'the friend of the bridegroom'?","John the Baptist",["Peter","Nathanael","Nicodemus"]],
+  ["What is the final word of the New Testament (KJV)?","Amen",["Grace","Come","Jesus"]],
+  ["Who appeared with Jesus at the Transfiguration?","Moses and Elijah",["Abraham and Isaac","David and Solomon","Enoch and Noah"]],
+  ["Whom did Peter raise from the dead in Joppa?","Tabitha",["Eutychus","Lazarus","Jairus' daughter"]],
+  ["Whom did Paul raise after a fall from a window in Troas?","Eutychus",["Trophimus","Tychicus","Onesimus"]],
+  ["Who was the tax collector Gospel-writer among the Twelve?","Matthew",["Luke","Mark","Thomas"]],
 ];
+let ntPool=null,poolWarming=false;
 
 /* ---------- state ---------- */
 const settings=Object.assign({accuracy:90,timeLimit:15,hideText:true,readBack:true},LS.get("byheart.settings",{}));
@@ -463,6 +529,7 @@ settings.translation="kjv";
 let current=null;              // current username
 let auth={mode:"signin"};      // login screen mode
 let recite=null;               // recitation session
+let setup={sector:"whole",mode:"duel",diff:"fair"}; // recite setup staging
 let quiz=null;                 // quiz session
 let recognition=null,recognizing=false,ringRAF=null,ringStart=0,hardStop=null,heardFinal="",heardInterim="",attemptDone=false,advTimer=null;
 const RING_C=2*Math.PI*95;
@@ -557,11 +624,22 @@ async function nextRandomVerse(sector){
 
 /* ============================================================ RECITE FLOW */
 function beginReciteSession(){
-  recite={sector:recite?recite.sector:"whole",results:[],seen:new Set(),current:null};
+  recite={sector:setup.sector,duel:setup.mode==="duel",difficulty:setup.diff,
+          results:[],seen:new Set(),current:null,you:0,app:0,draws:0};
   el("progress").classList.remove("hidden");
-  el("pSector").textContent=({whole:"Whole Bible",ot:"Old Testament",nt:"New Testament"})[recite.sector];
+  el("pSector").textContent=({whole:"Whole Bible",ot:"Old Testament",nt:"New Testament"})[recite.sector]+(recite.duel?" · Duel":"");
+  const ds=el("duelScore");
+  if(recite.duel){ ds.style.display="flex"; updateDuelHeader(); } else ds.style.display="none";
   show("practice");
   loadNextVerse();
+}
+function updateDuelHeader(){
+  if(!recite||!recite.duel) return;
+  const you=recite.you,app=recite.app;
+  el("duelScore").innerHTML=`
+    <div class="side ${you>app?'lead-you':''}"><div class="who">You</div><div class="pts">${you}</div></div>
+    <div class="vs">vs</div>
+    <div class="side ${app>you?'lead-app':''}"><div class="who">By Heart</div><div class="pts">${app}</div></div>`;
 }
 function clearAdvance(){ if(advTimer){clearTimeout(advTimer);advTimer=null;} }
 function scheduleAdvance(ms){ clearAdvance(); advTimer=setTimeout(()=>{advTimer=null;loadNextVerse();},ms); }
@@ -669,7 +747,8 @@ function scoreAttempt(heard,elapsed){
   recite.results.push({ref:v.ref,accuracy,elapsed,passed});
   recordRecite(accuracy,passed,elapsed); // score is kept whether pass or fail
   renderResult(v,heard,accuracy,elapsed,ops,{accPass,timePass,passed});
-  // quote the verse aloud (pass OR time-up / miss), then move on automatically
+  if(recite.duel){ runAppTurn(); return; }
+  // solo: quote the verse aloud (pass OR time-up / miss), then move on automatically
   if(settings.readBack){ scheduleAdvance(9000); readBack(v.text,()=>scheduleAdvance(1600)); }
   else scheduleAdvance(3800);
 }
@@ -681,24 +760,76 @@ function renderResult(v,heard,accuracy,elapsed,ops,f){
     else reason=`Time's up — over the ${settings.timeLimit}s limit. Keep a steady pace and start promptly.`;
   }
   const advMsg=settings.readBack?"Reading the verse aloud — next one coming up…":"Next verse coming up…";
+  const tail=recite.duel?"":`
+    <div class="note" style="margin:0 0 12px">${advMsg}</div>
+    <div class="actions">
+      <button class="btn gold" id="nextBtn">Next now →</button>
+      ${f.passed?"":`<button class="btn quiet" id="retryBtn">Try this verse again</button>`}
+    </div>`;
   el("result").innerHTML=`
     <div class="divider"></div>
-    <div class="verdict"><span class="badge ${f.passed?'pass':'fail'}">${f.passed?'Committed to memory':'Not yet'}</span></div>
+    <div class="verdict"><span class="badge ${f.passed?'pass':'fail'}">${f.passed?(recite.duel?'You: passed':'Committed to memory'):(recite.duel?'You: missed':'Not yet')}</span></div>
     ${reason?`<div class="note warn" style="margin:10px 0 0">${reason}</div>`:""}
     <div class="metrics">
       <div class="metric ${f.accPass?'ok':'bad'}"><div class="v">${accuracy}%</div><div class="k">Accuracy</div></div>
       <div class="metric ${f.timePass?'ok':'bad'}"><div class="v">${elapsed.toFixed(1)}s</div><div class="k">Time</div></div>
     </div>
     <div class="diff"><p class="dl">The verse</p><div class="txt">${d.exp}</div><p class="dl">What you said</p><div class="txt">${d.heard||'<span class="w-extra">—</span>'}</div></div>
-    <div class="note" style="margin:0 0 12px">${advMsg}</div>
-    <div class="actions">
-      <button class="btn gold" id="nextBtn">Next now →</button>
-      ${f.passed?"":`<button class="btn quiet" id="retryBtn">Try this verse again</button>`}
-    </div>`;
+    ${tail}`;
   el("result").style.display="block";
-  el("nextBtn").onclick=()=>{clearAdvance();loadNextVerse();};
-  if(!f.passed)el("retryBtn").onclick=replayVerse;
+  if(!recite.duel){
+    el("nextBtn").onclick=()=>{clearAdvance();loadNextVerse();};
+    if(!f.passed)el("retryBtn").onclick=replayVerse;
+  }
   window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+
+/* ============================================================ DUEL: the app plays too */
+function appPlay(){
+  const cfg={easy:{aMin:70,aMax:93,slowP:.34},fair:{aMin:82,aMax:97,slowP:.18},hard:{aMin:91,aMax:99,slowP:.07}}[recite.difficulty||"fair"];
+  const accuracy=randInt(cfg.aMin,cfg.aMax);
+  const over=Math.random()<cfg.slowP;
+  const time=over?+(settings.timeLimit+1+Math.random()*3).toFixed(1):+(5+Math.random()*(Math.max(5,settings.timeLimit-1)-5)).toFixed(1);
+  const passed=accuracy>=settings.accuracy && !over && time<=settings.timeLimit+0.25;
+  return {accuracy,time,passed,over};
+}
+async function runAppTurn(){
+  clearAdvance();
+  const av=await nextRandomVerse(recite.sector);
+  const res=appPlay();
+  // reading state
+  el("result").insertAdjacentHTML("beforeend",
+    `<div class="appturn" id="appTurn"><p class="h">By Heart's turn</p>
+     <div class="ar">${av.ref}</div>
+     <div class="av" id="appVerse">${settings.hideText?'<span class="spinner"></span> reciting…':av.text}</div></div>`);
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+  await new Promise(resolve=>{
+    let done=false;const go=()=>{if(!done){done=true;resolve();}};
+    setTimeout(go,9000); // safety cap
+    if(window.speechSynthesis) readBack(av.text,go); else setTimeout(go,1400);
+  });
+  // reveal the app's verse text + its scored performance
+  el("appVerse").textContent=av.text;
+  const you=recite.results[recite.results.length-1];
+  const youEff=you.accuracy+(you.passed?1000:0), appEff=res.accuracy+(res.passed?1000:0);
+  let outcome,cls;
+  if(youEff>appEff){recite.you++;outcome="You take the round";cls="you";}
+  else if(appEff>youEff){recite.app++;outcome="By Heart takes the round";cls="app";}
+  else {recite.draws++;outcome="A draw";cls="draw";}
+  updateDuelHeader();
+  const at=el("appTurn");
+  at.insertAdjacentHTML("beforeend",
+    `<div class="am">
+       <span class="b ${res.accuracy>=settings.accuracy?'good':'bad'}">${res.accuracy}%</span>
+       <span class="b ${(!res.over&&res.time<=settings.timeLimit+0.25)?'':'bad'}">${res.time}s</span>
+       <span class="b ${res.passed?'good':'bad'}">${res.passed?'passed':'missed'}</span>
+     </div>
+     <div class="round-line ${cls}">${outcome}</div>
+     <div class="note" style="margin:6px 0 12px">Next round coming up…</div>
+     <div class="actions"><button class="btn gold" id="nextRoundBtn">Next round →</button></div>`);
+  el("nextRoundBtn").onclick=()=>{clearAdvance();loadNextVerse();};
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+  scheduleAdvance(2600);
 }
 
 /* ============================================================ TTS */
@@ -726,8 +857,95 @@ function recordQuiz(correct,total){
 }
 
 /* ============================================================ QUIZ FLOW */
-function startQuiz(){
-  const qs=shuffle(QUIZ).slice(0,10).map(q=>({text:q[0],correct:q[1],options:shuffle([q[1],...q[2]])}));
+/* Build a large, accurate question bank from real KJV NT text (fetched),
+   mixed with the hard curated bank above. Every generated answer is
+   provably correct because it is taken straight from the source verse. */
+const QSTOP=new Set("a an the and or but of to in into unto for with is was are were be been am art thy thou thee ye you your his her their them they he she it we our us this that which these those as so shall will not no nor by from at on upon out o oh yea".split(" "));
+
+async function ensureNTPool(statusEl){
+  if(ntPool) return ntPool;
+  ntPool=[];
+  const pairs=[]; for(let b=NT_START;b<BOOKS.length;b++) for(let c=1;c<=BOOKS[b][1];c++) pairs.push([b,c]);
+  const order=shuffle(pairs);
+  let tries=0;
+  for(const [b,c] of order){
+    if(ntPool.length>=260 || tries>=16) break;
+    tries++;
+    try{
+      const verses=await fetchChapter(b,c);
+      verses.forEach(v=>{const w=v.text.split(/\s+/).length; if(w>=6&&w<=40) ntPool.push({ref:v.ref,book:BOOKS[b][0],text:v.text});});
+      if(statusEl) statusEl.innerHTML='<span class="spinner"></span> Building the question bank… '+ntPool.length+' verses';
+    }catch(e){ /* skip failed chapter */ }
+  }
+  if(!ntPool.length){ // offline: fall back to embedded NT verses
+    ntPool=EMBED_NT.map(p=>({ref:p[0],book:p[0].replace(/\s+\d+:\d+.*$/,""),text:p[1]}));
+  }
+  return ntPool;
+}
+function approxBank(){ const n=ntPool?ntPool.length:0; return QUIZ.length + n*4; }
+async function warmQuiz(){
+  const bank=el("quizBank");
+  if(ntPool){ bank.textContent=`Question bank ready — about ${approxBank().toLocaleString()} questions.`; return; }
+  if(poolWarming) return; poolWarming=true;
+  bank.innerHTML='<span class="spinner"></span> Building the question bank…';
+  await ensureNTPool(bank);
+  poolWarming=false;
+  bank.textContent=`Question bank ready — about ${approxBank().toLocaleString()} questions.`;
+}
+function genComplete(){
+  for(let t=0;t<8;t++){
+    const v=ntPool[randInt(0,ntPool.length-1)];const w=v.text.split(/\s+/);
+    if(w.length<10) continue;
+    const cut=randInt(4,w.length-4);
+    const stem=w.slice(Math.max(0,cut-6),cut).join(" ");
+    const correct=w.slice(cut,cut+4).join(" ").replace(/[",;:]+$/,"");
+    const opts=new Set([correct]);let g=0;
+    while(opts.size<4&&g++<40){const x=ntPool[randInt(0,ntPool.length-1)];const xw=x.text.split(/\s+/);if(xw.length<cut+4)continue;const s=xw.slice(cut,cut+4).join(" ").replace(/[",;:]+$/,"");if(s&&s.toLowerCase()!==correct.toLowerCase())opts.add(s);}
+    if(opts.size<4) continue;
+    return {text:`Which words complete the verse?  “… ${stem} ___ …”`,correct,options:shuffle([...opts])};
+  }
+  return null;
+}
+function genWhichBook(names){
+  const v=ntPool[randInt(0,ntPool.length-1)];const correct=v.book;const opts=new Set([correct]);let g=0;
+  while(opts.size<4&&g++<50){const n=names[randInt(0,names.length-1)];opts.add(n);}
+  if(opts.size<4) return null;
+  return {text:`From which book is this verse?  “${v.text}”`,correct,options:shuffle([...opts])};
+}
+function genBlank(){
+  for(let t=0;t<8;t++){
+    const v=ntPool[randInt(0,ntPool.length-1)];const words=v.text.split(/\s+/);
+    const cands=words.map((w,i)=>[w.replace(/[^A-Za-z']/g,""),i]).filter(([c])=>c.length>3&&!QSTOP.has(c.toLowerCase()));
+    if(!cands.length) continue;
+    const [clean,idx]=cands[randInt(0,cands.length-1)];
+    const opts=new Set([clean]);let g=0;
+    while(opts.size<4&&g++<60){const x=ntPool[randInt(0,ntPool.length-1)];const xw=x.text.split(/\s+/).map(w=>w.replace(/[^A-Za-z']/g,"")).filter(c=>c.length>3&&!QSTOP.has(c.toLowerCase()));if(!xw.length)continue;const cand=xw[randInt(0,xw.length-1)];if(cand.toLowerCase()!==clean.toLowerCase())opts.add(cand);}
+    if(opts.size<4) continue;
+    const blanked=words.map((w,i)=>i===idx?w.replace(clean,"_____"):w).join(" ");
+    return {text:`Fill in the blank:  “${blanked}”`,correct:clean,options:shuffle([...opts])};
+  }
+  return null;
+}
+async function buildRound(n){
+  await ensureNTPool();
+  const names=BOOKS.slice(NT_START).map(b=>b[0]);
+  const curated=shuffle(QUIZ.map(q=>({text:q[0],correct:q[1],options:shuffle([q[1],...q[2]])})));
+  const out=[],seen=new Set();let guard=0;
+  while(out.length<n&&guard++<300){
+    let q=null;const r=Math.random();
+    if(r<0.4&&curated.length) q=curated.pop();
+    else{const pick=randInt(0,2);q=pick===0?genComplete():pick===1?genWhichBook(names):genBlank();}
+    if(!q){ if(curated.length)q=curated.pop(); else continue; }
+    if(!q||seen.has(q.text)) continue;
+    seen.add(q.text);out.push(q);
+  }
+  return out;
+}
+async function startQuiz(){
+  const btn=el("startQuizBtn");btn.disabled=true;const old=btn.textContent;
+  btn.innerHTML='<span class="spinner"></span> Preparing questions…';
+  const qs=await buildRound(10);
+  btn.disabled=false;btn.textContent=old;
   quiz={qs,i:0,score:0};
   el("quizIntro").style.display="none";el("quizPlay").style.display="block";
   el("qTot").textContent=qs.length;el("progress").classList.remove("hidden");
@@ -802,13 +1020,23 @@ function endReciteSession(){
   const avgAcc=accs.length?Math.round(accs.reduce((a,b)=>a+b,0)/accs.length):0;
   const times=r.filter(x=>x.passed).map(x=>x.elapsed);
   const avgTime=times.length?(times.reduce((a,b)=>a+b,0)/times.length):0;
-  el("sumTitle").textContent="Session saved";
-  el("sumLead").textContent=r.length?`You worked through ${r.length} verse${r.length>1?'s':''}.`:"No verses attempted this time.";
-  el("sumGrid").innerHTML=`
+  el("sumTitle").textContent=recite.duel?"Match over":"Session saved";
+  if(recite.duel){
+    const you=recite.you,app=recite.app;
+    el("sumLead").textContent = you>app?`You beat By Heart ${you}–${app}. Well played.` : app>you?`By Heart edged you ${app}–${you}. Rematch?` : `Dead even at ${you}–${you}.`;
+  } else {
+    el("sumLead").textContent=r.length?`You worked through ${r.length} verse${r.length>1?'s':''}.`:"No verses attempted this time.";
+  }
+  el("sumGrid").innerHTML=(recite.duel?`
+    <div class="big"><div class="v">${recite.you}–${recite.app}</div><div class="k">You vs By Heart</div></div>
+    <div class="big"><div class="v">${r.length?avgAcc+'%':'—'}</div><div class="k">Your avg accuracy</div></div>
+    <div class="big"><div class="v">${passed}/${r.length||0}</div><div class="k">Verses passed</div></div>
+    <div class="big"><div class="v">${DB.users()[current].stats.recite.bestStreak}</div><div class="k">Best streak</div></div>`
+  :`
     <div class="big"><div class="v">${passed}/${r.length||0}</div><div class="k">Passed</div></div>
     <div class="big"><div class="v">${r.length?avgAcc+'%':'—'}</div><div class="k">Avg accuracy</div></div>
     <div class="big"><div class="v">${times.length?avgTime.toFixed(1)+'s':'—'}</div><div class="k">Avg time</div></div>
-    <div class="big"><div class="v">${DB.users()[current].stats.recite.bestStreak}</div><div class="k">Best streak</div></div>`;
+    <div class="big"><div class="v">${DB.users()[current].stats.recite.bestStreak}</div><div class="k">Best streak</div></div>`);
   show("summary");
 }
 
@@ -832,7 +1060,7 @@ function wire(){
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
     const dest=b.dataset.go;
     if(dest==="scores")renderBoard();
-    if(dest==="quiz"){el("quizIntro").style.display="block";el("quizPlay").style.display="none";}
+    if(dest==="quiz"){el("quizIntro").style.display="block";el("quizPlay").style.display="none";warmQuiz();}
     show(dest);
   });
 
@@ -842,10 +1070,19 @@ function wire(){
   el("ttsChk").onchange=e=>{settings.readBack=e.target.checked;LS.set("byheart.settings",settings);};
   wireSteppers();
 
-  document.querySelectorAll("#sectorSeg button").forEach(b=>b.onclick=()=>{
-    document.querySelectorAll("#sectorSeg button").forEach(x=>x.classList.remove("on"));
-    b.classList.add("on");recite={sector:b.dataset.sector};
+  const segPick=(sel,key,extra)=>document.querySelectorAll(sel+" button").forEach(b=>b.onclick=()=>{
+    document.querySelectorAll(sel+" button").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); setup[key]=b.dataset[key]; if(extra)extra();
   });
+  segPick("#sectorSeg","sector");
+  segPick("#modeSeg","mode",()=>{
+    const duel=setup.mode==="duel";
+    el("diffRow").style.display=duel?"":"none";
+    el("modeBlurb").textContent=duel
+      ? "You recite, the app referees — then the app recites too. Highest score takes the round."
+      : "Just you and the verses: recite, get checked, hear it read back, and move on.";
+  });
+  segPick("#diffSeg","diff");
   el("beginReciteBtn").onclick=beginReciteSession;
   el("endReciteBtn").onclick=endReciteSession;
 
